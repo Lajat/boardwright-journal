@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who can do what · Boardwright Journal</title>
+<meta name="claude:search" content="A chapter of the Boardwright Journal on the permissions model: workspace members versus single-board guests, boards and cards as two separate permission axes, the rule that Delete requires Add and Edit, Viewer/Contributor/Full access presets, server-side enforcement, and the bug where the first permission change was lost. Includes an interactive permission matrix.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%9B%82%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#059669;--bad:#dc2626;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button{font:inherit;cursor:pointer}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px}
+.hero{padding:40px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.mode button{border:0;background:none;color:var(--mute);padding:6px 14px;font-size:13px}.mode .on{background:var(--brand);color:#fff}
+body[data-mode=plain] .eng,body[data-mode=eng] .plain{display:none}
+section{padding:32px 0;border-top:1px solid var(--line)}h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}.lede{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.seg button{border:0;background:none;color:var(--mute);padding:6px 13px;font-size:13px}.seg .on{background:var(--brand);color:#fff}.seg button:disabled{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.axis{background:var(--soft);border-radius:12px;padding:12px 14px;transition:opacity .25s}.axis.off{opacity:.45}.axis h4{margin:0 0 2px}.axis small{color:var(--mute)}
+label.t{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}label.t.dis{opacity:.4}input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+.can{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px}.can li{display:flex;gap:7px}.can .y{color:var(--ok)}.can .n{color:var(--mute);text-decoration:line-through}
+#note{font-size:13px;color:var(--brand);min-height:20px;margin-top:8px}.lab{font-weight:700;color:var(--brand)}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;margin:12px 0 0}.k{color:#a5b4fc}.m{color:#7dd3a0}.x{background:#7f1d1d55;display:block}.g{background:#14532d66;display:block}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.shot{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin:14px 0}
+abbr{text-decoration:underline dotted var(--brand);cursor:help}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (max-width:560px){.grid,.can{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="plain">
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><a href="#idea">The idea</a><a href="#try">Try it</a><a href="#code">The code</a><a href="#bug">The bug</a><a href="#why">Design notes</a><button class="tg" id="theme">Theme</button></div></nav>
+
+<header class="w hero">
+<span class="pill">Chapter · Permissions</span>
+<h1>Who can do what, and who decides.</h1>
+<p>Giving a teammate access is easy. Giving them exactly the right amount, and making that stick even if someone pokes at the server directly, is the interesting part.</p>
+<div class="mode" role="group" aria-label="Reading level"><button class="on" data-m="plain">Plain English</button><button data-m="eng">Engineer</button></div>
+</header>
+
+<main class="w">
+<section id="idea">
+<h2>The idea</h2>
+<p class="lede">Two kinds of people, two kinds of things, one simple rule.</p>
+<p><span class="plain"><b>Two kinds of people.</b> A <b>member</b> belongs to a whole workspace and can see every board in it. A <b>guest</b> is invited to just one board and sees nothing else, not even who owns the workspace. <b>Two kinds of things.</b> <b>Boards</b> are the containers (making, renaming, deleting a board). <b>Cards</b> are the work inside them (adding, editing, deleting lists, cards and comments). Each kind has its own Add, Edit and Delete switches. <b>One rule:</b> you can only be allowed to <b>Delete</b> if you’re also allowed to <b>Add</b> and <b>Edit</b>. Deleting is the most destructive power, so it should never be handed out alone.</span><span class="eng">Access resolves to workspace member, single-board guest, or none. Members carry six flags on two axes (<code>canAdd/Edit/DeleteBoards</code>, <code>canAdd/Edit/DeleteCards</code>) plus <code>canEditWorkspace</code> (shown as Admin). Guests get only the card axis. Invariant, per axis: <code>delete ⇒ add ∧ edit</code>, enforced in the UI and again in the API.</span></p>
+<p>The owner is always at full access and can’t be restricted. New members start as <b>Contributors</b>. Guests are capped at <b>Viewer</b> or <b>Contributor</b>, because Full access would let someone from outside delete cards on a board they don’t otherwise belong to.</p>
+</section>
+
+<section id="try">
+<h2>Try it: build a teammate’s access</h2>
+<p class="lede">Tick boxes, switch to guest, pick a preset. The list at the bottom is what that person could actually do.</p>
+<div class="card">
+<div class="row"><span class="lab">Person is a</span><div class="seg" id="who"><button class="on" data-g="0">Workspace member</button><button data-g="1">Single-board guest</button></div>
+<span class="lab" style="margin-left:8px">Preset</span><div class="seg" id="pre"><button data-p="v">Viewer</button><button data-p="c" class="on">Contributor</button><button data-p="f" id="pf">Full access</button></div></div>
+<div class="grid">
+<div class="axis" id="axB"><h4>Boards</h4><small>the containers</small>
+<label class="t"><input type="checkbox" id="bA"> Add (create boards)</label><label class="t"><input type="checkbox" id="bE"> Edit (rename boards)</label><label class="t" id="lbD"><input type="checkbox" id="bD"> Delete (remove boards)</label></div>
+<div class="axis"><h4>Cards</h4><small>the work inside</small>
+<label class="t"><input type="checkbox" id="cA"> Add (lists, cards, comments)</label><label class="t"><input type="checkbox" id="cE"> Edit (rename, move, reorder)</label><label class="t" id="lcD"><input type="checkbox" id="cD"> Delete (lists, cards)</label></div></div>
+<div id="note"></div>
+<div class="lab" style="margin-top:12px">This person can…  <span id="lvl" style="color:var(--mute);font-weight:500"></span></div>
+<ul class="can" id="can"></ul></div>
+<div class="shot">📸 Add a screenshot here: the Members panel with the Boards and Cards rows. Add a short recording: unticking Edit and watching Delete switch itself off.</div>
+</section>
+
+<section id="code">
+<h2>The code behind it</h2>
+<p class="lede">Every card, list and comment action asks the same question first.</p>
+<p><span class="plain">When anything happens to a board, the server first works out <b>who you are to this board</b>: a member, a guest, or a stranger. A stranger gets “not found” (not “forbidden”, which would confirm the board exists). Then it checks the one switch that action needs.</span><span class="eng"><code>resolveBoardAccess</code> is the single entry point: a tagged union keeps card-level callers ignorant of which path granted access, while board-level callers must check <code>scope === "workspace"</code>.</span></p>
+<pre><span class="m">// apps/api/src/lib/permissions.ts (simplified)</span>
+export async function <span class="k">resolveBoardAccess</span>(board, userId) {
+  const workspace = await WorkspaceModel.findById(board.workspaceId);
+  if (workspace &amp;&amp; isWorkspaceMember(workspace, userId)) {
+    return { scope: "workspace", cardPermissions, boardPermissions };
+  }
+  const guest = board.guestPermissions.find((g) =&gt; g.userId.equals(userId));
+  if (guest) return { scope: "guest", cardPermissions: fromGuest(guest) };
+  return null;                                  <span class="m">// → the caller answers 404</span>
+}
+
+<span class="m">// a card action, e.g. moving a card</span>
+const access = await <span class="k">resolveListAccess</span>(fromListId, req.userId);
+if (!access) return res.status(404).json({ error: "card not found" });
+if (!access.cardPermissions.canEdit) return res.status(403).json({ error: "no permission to move this card" });</pre>
+<pre><span class="m">// updating someone’s permissions: the rule, enforced on the server</span>
+if (entry.canDeleteBoards &amp;&amp; !(entry.canAddBoards &amp;&amp; entry.canEditBoards))
+  return res.status(400).json({ error: "canDeleteBoards requires canAddBoards and canEditBoards" });
+if (entry.canDeleteCards &amp;&amp; !(entry.canAddCards &amp;&amp; entry.canEditCards))
+  return res.status(400).json({ error: "canDeleteCards requires canAddCards and canEditCards" });</pre>
+<p><span class="plain">The checkbox being greyed out in the demo above is just a courtesy. If someone skips the website and calls the server directly, this second check still stops them.</span><span class="eng">Client-side disabling is UX; the 400 is the guarantee.</span></p>
+</section>
+
+<section id="bug">
+<h2>The bug: the first click did nothing</h2>
+<p class="lede">A great example of code that looks right and isn’t.</p>
+<p><span class="plain"><b>What you saw:</b> change someone’s permission, the switch flickers and snaps back. Click again, and it works. <b>Why:</b> a member who had never been customised had no saved settings, so the server made a new settings record and added it to the list. But the database <b>stores a copy</b>. The code then kept changing the <b>original</b>, which was thrown away. The second click found the saved copy and worked. <b>The fix:</b> after adding the record, pick up the saved copy before changing it.</span><span class="eng">Mongoose <code>push()</code> casts the plain object into a new subdocument; later mutations to the original reference never reach the saved one. Re-bind to <code>array[array.length - 1]</code> after pushing.</span></p>
+<pre><span class="x">  entry = { userId, canAddCards: true, /* … */ };
+  workspace.memberPermissions.push(entry);   <span class="m">// stores a COPY</span>
+  entry.canAddCards = false;                  <span class="m">// edits the original: lost</span></span><span class="g">  workspace.memberPermissions.push({ userId, canAddCards: true, /* … */ });
+  entry = workspace.memberPermissions[workspace.memberPermissions.length - 1]!;  <span class="m">// the saved one</span>
+  entry.canAddCards = false;                  <span class="m">// now it sticks</span></span></pre>
+<p>We added a regression test that deletes a member’s saved entry directly in the database, then checks the <b>first</b> change is saved and still there when re-read.</p>
+</section>
+
+<section id="why">
+<h2>Design notes</h2>
+<details open><summary>Why two axes instead of one set of switches?</summary><p>One set meant “can add” covered creating boards <i>and</i> adding cards. People wanted to let a teammate work on cards without letting them create or delete boards.</p></details>
+<details><summary>Old permissions kept working</summary><p>Early entries only had three flags. Rather than migrate every record, the reader notices the old shape and applies that one restriction to both axes, so nobody’s access silently changed when the model grew.</p></details>
+<details><summary>Why “Contributor” is the default for new members</summary><p>Handing out Delete by default is the mistake that’s hard to notice and hard to undo. Raising someone to Full access afterwards is one click.</p></details>
+<details><summary>Not built yet</summary><p>Choosing a role at the moment you invite (today they join as Contributor, then you adjust), per-board roles for full members, and an audit log of who changed whose access.</p></details>
+</section>
+</main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>. Code is simplified from the real files; the order of checks and the rules are unchanged.</div></footer>
+
+<script>
+(function(){
+var b=document.body,r=document.documentElement,$=function(i){return document.getElementById(i)};
+document.querySelectorAll(".mode button").forEach(function(x){x.onclick=function(){b.dataset.mode=x.dataset.m;document.querySelectorAll(".mode button").forEach(function(y){y.classList.toggle("on",y===x)})}});
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+var S={bA:0,bE:0,bD:0,cA:1,cE:1,cD:0},guest=false,note="";
+var P={v:{bA:0,bE:0,bD:0,cA:0,cE:0,cD:0},c:{bA:0,bE:0,bD:0,cA:1,cE:1,cD:0},f:{bA:1,bE:1,bD:1,cA:1,cE:1,cD:1}};
+function fix(){var n="";if(guest){S.bA=S.bE=S.bD=0}
+if(S.bD&&!(S.bA&&S.bE)){S.bD=0;n="Boards: Delete switched itself off because Add or Edit is off."}
+if(S.cD&&!(S.cA&&S.cE)){S.cD=0;n="Cards: Delete switched itself off because Add or Edit is off."}
+return n}
+function name(){var k=["bA","bE","bD","cA","cE","cD"];function eq(p){return k.every(function(x){return !!S[x]===!!p[x]})}
+return eq(P.v)?"Viewer":eq(P.c)?"Contributor":eq(P.f)?"Full access":"Custom"}
+function draw(){["bA","bE","bD","cA","cE","cD"].forEach(function(k){$(k).checked=!!S[k]});
+var bo=guest;$("axB").classList.toggle("off",bo);["bA","bE"].forEach(function(k){$(k).disabled=bo});
+$("bD").disabled=bo||!(S.bA&&S.bE);$("cD").disabled=!(S.cA&&S.cE);
+$("lbD").classList.toggle("dis",$("bD").disabled);$("lcD").classList.toggle("dis",$("cD").disabled);
+$("pf").disabled=guest;$("note").textContent=note||(guest?"Guests only ever have the Cards axis, and are capped below Full access.":"");
+$("lvl").textContent="· "+name();
+var L=[["See the board",1],["Create a board",S.bA],["Rename a board",S.bE],["Delete a board",S.bD],["Add a list or card",S.cA],["Comment on a card",S.cA],["Edit or move a card",S.cE],["Delete a card or list",S.cD]];
+if(guest)L[1][1]=L[2][1]=L[3][1]=0;
+$("can").innerHTML=L.map(function(x){return '<li class="'+(x[1]?"y":"n")+'"><span>'+(x[1]?"✓":"✗")+"</span><span>"+x[0]+"</span></li>"}).join("")+(guest?'<li class="y"><span>ℹ</span><span>Sees only this one board</span></li>':"")}
+["bA","bE","bD","cA","cE","cD"].forEach(function(k){$(k).onchange=function(){S[k]=this.checked?1:0;note=fix();syncPre();draw()}});
+function syncPre(){var n=name();document.querySelectorAll("#pre button").forEach(function(x){x.classList.toggle("on",({v:"Viewer",c:"Contributor",f:"Full access"})[x.dataset.p]===n)})}
+document.querySelectorAll("#pre button").forEach(function(x){x.onclick=function(){if(x.disabled)return;Object.assign(S,P[x.dataset.p]);note=fix();syncPre();draw()}});
+document.querySelectorAll("#who button").forEach(function(x){x.onclick=function(){guest=x.dataset.g==="1";document.querySelectorAll("#who button").forEach(function(y){y.classList.toggle("on",y===x)});
+if(guest&&name()==="Full access")Object.assign(S,P.c);note=fix();syncPre();draw()}});
+note=fix();syncPre();draw();
+})();
+</script>
+</body>
+</html>
