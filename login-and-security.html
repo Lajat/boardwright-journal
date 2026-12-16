@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Login and security · Boardwright Journal</title>
+<meta name="claude:search" content="A chapter of the Boardwright Journal explaining how sign-in works: access and refresh tokens, httpOnly cookies, automatic refresh, password hashing, password reset, rate limiting, server-side permission checks and honest limitations. Includes live demos, written for non-technical readers with code for engineers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#059669;--bad:#dc2626;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button{font:inherit;cursor:pointer}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px}
+.hero{padding:40px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.mode button{border:0;background:none;color:var(--mute);padding:6px 14px;font-size:13px}.mode .on{background:var(--brand);color:#fff}
+body[data-mode=plain] .eng,body[data-mode=eng] .plain{display:none}
+section{padding:32px 0;border-top:1px solid var(--line)}h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}.lede{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px}
+.kt{height:14px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 6px}.kt i{display:block;height:100%;width:100%;background:var(--ok);transition:width .12s linear,background .3s}
+#klog{font:13px/1.5 ui-monospace,Menlo,monospace;min-height:44px;white-space:pre-wrap;color:var(--mute)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:13px;margin-top:8px}
+input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 11px;font:inherit}
+#hash{font:12.5px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;color:var(--brand);margin-top:8px;min-height:38px}
+.steps{counter-reset:s;display:grid;gap:8px;margin-top:12px}.steps li{list-style:none;counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px 10px 46px;position:relative}
+.steps li:before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+ul.steps{padding:0;margin:12px 0 0}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;margin:12px 0 0}.k{color:#a5b4fc}.m{color:#7dd3a0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.flag{display:inline-block;font:12px ui-monospace,Menlo,monospace;background:var(--soft);color:var(--brand);border-radius:6px;padding:1px 7px}
+.no{border-left:4px solid var(--bad)}.yes{border-left:4px solid var(--ok)}
+abbr{text-decoration:underline dotted var(--brand);cursor:help}
+.shot{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin:14px 0}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="plain">
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><a href="#hotel">The idea</a><a href="#refresh">Auto-refresh</a><a href="#hash">Hashing</a><a href="#cookies">Cookies</a><a href="#server">Server checks</a><a href="#limits">Limits</a><button class="tg" id="theme">Theme</button></div></nav>
+
+<header class="w hero">
+<span class="pill">Chapter · Login and security</span>
+<h1>How we keep you signed in, and everyone else out.</h1>
+<p>Sign-in looks like one button. Underneath, it’s a small system of short-lived passes, locked pockets and fingerprints. Here’s each part, with the real code.</p>
+<div class="mode" role="group" aria-label="Reading level"><button class="on" data-m="plain">Plain English</button><button data-m="eng">Engineer</button></div>
+</header>
+
+<main class="w">
+<section id="hotel">
+<h2>The hotel analogy</h2>
+<p class="lede">If you remember one thing, remember the key card.</p>
+<p><span class="plain">When you sign in, the front desk checks who you are and gives you <b>two things</b>: a <b>key card</b> that opens doors but stops working after about 15 minutes, and a <b>reservation slip</b> that only the front desk accepts and that lasts much longer. When the key card expires, you don’t sign in again. You show the slip, and the desk quietly prints a fresh key card. If someone steals a key card, it’s only useful for a few minutes.</span><span class="eng">Two <abbr title="JSON Web Token: a signed pass proving who you are.">JWT</abbr>s in <span class="flag">httpOnly</span> cookies: a short-lived access token (at most 15 minutes) sent with every request, and a longer-lived refresh token used only against <code>/auth/refresh</code> to mint new access tokens. A stolen access token expires fast; refresh tokens can be revoked server-side.</span></p>
+<ul class="steps">
+<li><b>Sign up or sign in.</b> The server checks your password and sets two cookies.</li>
+<li><b>Every request</b> carries the key card (access token) automatically; you never touch it.</li>
+<li><b>It expires?</b> The website notices, uses the slip (refresh token), gets a new key card and repeats the request. You see nothing.</li>
+<li><b>Log out.</b> The server cancels <i>that</i> login’s slip. Your other devices stay signed in.</li>
+<li><b>Reset your password.</b> Every slip for your account is cancelled at once, on every device.</li></ul>
+<div class="shot">📸 Add a screenshot here: the login page. Add a short screen recording: signing in, waiting for expiry, and noticing nothing happens.</div>
+</section>
+
+<section id="refresh">
+<h2>Automatic refresh, live</h2>
+<p class="lede">This is the “you never get kicked out” trick. The bar is a key card draining (we’ve sped up 15 minutes to a few seconds).</p>
+<div class="card"><b>Your key card</b><div class="kt"><i id="kbar"></i></div><div id="klog">Key card is valid. Requests succeed.</div>
+<button class="btn" id="kexp">Expire it now</button></div>
+<p><span class="plain"><b>What if ten things fail at once?</b> Ten requests could all notice the expiry and all ask the desk for a new card. We make them <b>share one trip</b> to the desk, then every request retries. We also never try this for sign-in itself, which would loop forever.</span><span class="eng">Concurrent 401s are coalesced onto a single in-flight refresh promise; each request then retries exactly once. Auth endpoints are excluded so a failed login can’t trigger a refresh loop.</span></p>
+<pre><span class="m">// apps/web/src/lib/apiClient.ts (simplified)</span>
+let refreshing: Promise&lt;boolean&gt; | null = null;
+
+function <span class="k">refreshOnce</span>() {
+  <span class="m">// everyone who asks while a refresh is running gets the SAME promise</span>
+  refreshing ??= fetch("/api-proxy/auth/refresh", { method: "POST", credentials: "include" })
+    .then((r) =&gt; r.ok)
+    .finally(() =&gt; { refreshing = null; });
+  return refreshing;
+}
+
+export async function <span class="k">apiFetch</span>(path, options) {
+  let res = await fetch(`/api-proxy${path}`, { ...options, credentials: "include" });
+  const isAuthCall = path.startsWith("/auth/");
+  if (res.status === 401 &amp;&amp; !isAuthCall &amp;&amp; (await refreshOnce())) {
+    res = await fetch(`/api-proxy${path}`, { ...options, credentials: "include" }); <span class="m">// retry ONCE</span>
+  }
+  return res;
+}</pre>
+</section>
+
+<section id="hash">
+<h2>Fingerprints, not secrets</h2>
+<p class="lede">The server never keeps your password, and never keeps a reset link either.</p>
+<p><span class="plain">A <b>hash</b> is a fingerprint: the same input always gives the same fingerprint, but you can’t rebuild the input from it, like turning mince back into a steak. We store the fingerprint. To check a password, we fingerprint what you typed and compare. If our database leaked, attackers would get fingerprints, not passwords. Type below, then change one letter.</span><span class="eng">Passwords: <b>bcrypt</b> (salted, deliberately slow, so guessing is expensive). Reset links: a random single-use token, emailed once, stored only as its <b>SHA-256</b> hash, valid for an hour. Random tokens don’t need a slow hash; passwords do, because humans pick guessable ones.</span></p>
+<div class="card"><label for="pw"><b>Type anything</b> (nothing leaves your browser)</label><input id="pw" value="correct horse battery staple" autocomplete="off" spellcheck="false"><div id="hash"></div></div>
+<pre><span class="m">// issuing a reset link (simplified)</span>
+const token = crypto.<span class="k">randomBytes</span>(32).toString("hex");     <span class="m">// emailed to you</span>
+const tokenHash = crypto.<span class="k">createHash</span>("sha256").update(token).digest("hex");
+await save({ userId, tokenHash, expiresAt: Date.now() + 60 * 60 * 1000 }); <span class="m">// only the hash is stored</span>
+<span class="m">// using it: hash what the user sends, look it up, check it isn’t expired or used, then burn it</span></pre>
+</section>
+
+<section id="cookies">
+<h2>Why cookies, and why those settings</h2>
+<p class="lede">Where the key card lives matters as much as what it is.</p>
+<details open><summary><span class="flag">httpOnly</span> The locked pocket</summary><p>Scripts running on the page can’t read the cookie. So even if a malicious script sneaks onto a page, it can’t steal your session. Storing tokens in <code>localStorage</code> would hand them to any script.</p></details>
+<details><summary><span class="flag">secure</span> Only over HTTPS</summary><p>The browser refuses to send the cookie over an unencrypted connection, so it can’t be read on the way.</p></details>
+<details><summary><span class="flag">sameSite: "none"</span> Why we loosened it</summary><p>Our website and our API live on different domains. The strictest setting would stop the browser sending the cookie to the API at all, and refresh would fail. In production we use <code>none</code> (with <code>secure</code>), and the Docker image sets <code>NODE_ENV=production</code> so that policy is actually applied. We hit this bug for real: sign-in worked, then refresh returned 401.</p></details>
+<details><summary>The same-origin proxy</summary><p>The browser talks to <code>/api-proxy/…</code> on our own website, which forwards to the API, so cookies stay first-party. The live socket connects straight to the API with a short-lived <b>ticket</b> fetched through that proxy, so real-time updates don’t depend on a cross-domain cookie.</p></details>
+<pre><span class="m">// apps/api (simplified): how the cookies are set</span>
+res.<span class="k">cookie</span>("accessToken", accessToken, {
+  httpOnly: true,                              <span class="m">// scripts can’t read it</span>
+  secure: isProduction,                        <span class="m">// HTTPS only in production</span>
+  sameSite: isProduction ? "none" : "lax",     <span class="m">// cross-site in production</span>
+  maxAge: <span class="m">/* about 15 minutes */</span>,
+});</pre>
+</section>
+
+<section id="server">
+<h2>The server never trusts the website</h2>
+<p class="lede">Hiding a button isn’t security. Every rule is checked again where it can’t be bypassed.</p>
+<p><span class="plain">Anyone can open their browser’s tools and call our server directly. So the buttons you see are a convenience, and the real locks are on the server. Every card, list and comment action checks <i>who you are</i> and <i>what you’re allowed to do on that board</i> before doing anything.</span><span class="eng">UI gating is UX; the API re-derives access on every request (<code>resolveBoardAccess</code> returns workspace member, single-board guest, or none) and enforces the permission flags there.</span></p>
+<ul class="steps">
+<li><b>Wrong person? We say “not found”, not “forbidden”.</b> Confirming a private board exists would itself leak information.</li>
+<li><b>Delete needs Add and Edit.</b> The form disables the box, and the server rejects the request anyway.</li>
+<li><b>Live rooms are checked too.</b> Joining a workspace’s live channel requires proof you’re a member.</li>
+<li><b>New members start with less.</b> Joining by invite or link makes you a Contributor (no deleting), not Full access.</li>
+<li><b>Board guests see one board.</b> They’re never told the workspace’s owner or its other boards.</li>
+<li><b>Brute force is slowed.</b> Sign-in and “forgot password” are rate-limited per IP address.</li></ul>
+</section>
+
+<section id="limits">
+<h2>What we don’t protect against yet</h2>
+<p class="lede">An honest list is more useful than a perfect-sounding one.</p>
+<div class="card no"><b>Log-out isn’t instant everywhere.</b> It cancels that login’s refresh slip immediately, but an access token already issued still works until it expires (at most 15 minutes), and a live connection stays open until it drops. A password reset has no such gap: it cuts off access tokens and live connections at once.</div>
+<div class="card no"><b>Rate limits are per server.</b> They live in memory. With one server that’s exact; behind several, each would count separately and we’d move the counters to shared storage.</div>
+<div class="card yes"><b>Ideas not built yet:</b> two-factor sign-in, a “sign out everywhere” button, and shared rate-limit storage.</div>
+</section>
+</main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>. Code samples are simplified from the real files, with the shape and the order of checks kept.</div></footer>
+
+<script>
+(function(){
+var b=document.body,r=document.documentElement,$=function(i){return document.getElementById(i)};
+document.querySelectorAll(".mode button").forEach(function(x){x.onclick=function(){b.dataset.mode=x.dataset.m;document.querySelectorAll(".mode button").forEach(function(y){y.classList.toggle("on",y===x)})}});
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+var kb=$("kbar"),kl=$("klog"),t=100,busy=false;
+var seq=["Request → server:  401, the key card has expired","Website → /auth/refresh:  showing the reservation slip","Server → website:  here’s a fresh key card","Website → server:  retrying the original request","Success. You noticed nothing."];
+function expire(){busy=true;kb.style.background="var(--bad)";seq.forEach(function(s,i){setTimeout(function(){kl.textContent=s},i*950)});
+setTimeout(function(){t=100;kb.style.width="100%";kb.style.background="var(--ok)";kl.textContent="Key card is valid. Requests succeed.";busy=false},seq.length*950+700)}
+setInterval(function(){if(busy)return;t-=1;kb.style.width=Math.max(t,0)+"%";if(t<=0)expire()},120);
+$("kexp").onclick=function(){if(!busy){t=0;kb.style.width="0%";expire()}};
+var pw=$("pw"),hx=$("hash");
+function hashIt(){var v=pw.value;if(!(window.crypto&&crypto.subtle)){hx.textContent="Your browser blocks hashing on this page (needs HTTPS or localhost).";return}
+crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)).then(function(d){hx.textContent=Array.prototype.map.call(new Uint8Array(d),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
+pw.oninput=hashIt;hashIt();
+})();
+</script>
+</body>
+</html>
