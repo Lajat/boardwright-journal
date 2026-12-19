@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dragging a card is harder than it looks · Boardwright Journal</title>
+<meta name="claude:search" content="A chapter of the Boardwright Journal on drag and drop and data consistency: how card order is stored as an array of ids, how dnd-kit sensors handle mouse, touch and keyboard, the race condition that put a card in two lists, the atomic pull-then-push fix, why the card is locked while saving, and why duplicates appear when an HTTP response and a socket event both arrive. Interactive demos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#059669;--bad:#dc2626;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button,select{font:inherit}button{cursor:pointer}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px}
+.hero{padding:40px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.mode button{border:0;background:none;color:var(--mute);padding:6px 14px;font-size:13px}.mode .on{background:var(--brand);color:#fff}
+body[data-mode=plain] .eng,body[data-mode=eng] .plain{display:none}
+section{padding:32px 0;border-top:1px solid var(--line)}h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}.lede{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.col{background:var(--soft);border-radius:10px;padding:8px;min-height:92px}.col b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.col code{display:block;font-size:11px;color:var(--mute);margin-top:6px;word-break:break-all}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin-top:6px;font-size:13px;transition:all .4s}.c.gone{opacity:.25;text-decoration:line-through}.c.in{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}.c.dup{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-size:13px}.btn:disabled{opacity:.5}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.seg button{border:0;background:none;color:var(--mute);padding:6px 13px;font-size:13px}.seg .on{background:var(--brand);color:#fff}
+#say,#say2{min-height:46px;font-size:14px;color:var(--mute);margin-top:8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;margin:12px 0 0}.k{color:#a5b4fc}.m{color:#7dd3a0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.shot{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin:14px 0}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (max-width:560px){.cols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="plain">
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><a href="#order">Order is a list</a><a href="#move">One move</a><a href="#race">The race</a><a href="#gestures">Mouse, touch, keys</a><a href="#echo">The echo</a><a href="#next">Next</a><button class="tg" id="theme">Theme</button></div></nav>
+
+<header class="w hero">
+<span class="pill">Chapter · Drag and drop</span>
+<h1>Dragging a card is harder than it looks.</h1>
+<p>It feels like moving a sticky note. For a computer it’s a small database operation that a second person, or a second fast drag, can break.</p>
+<div class="mode" role="group" aria-label="Reading level"><button class="on" data-m="plain">Plain English</button><button data-m="eng">Engineer</button></div>
+</header>
+
+<main class="w">
+<section id="order">
+<h2>The order is just a list of names</h2>
+<p class="lede">Nothing on the screen is “positioned”. Position is a list.</p>
+<p><span class="plain">Each list on a board keeps a <b>shopping list of card IDs</b>, in the order they appear. “Second card from the top” literally means “second item in that list”. To move a card, the server has to change two lists at once: take the ID out of one and write it into another, at the right spot.</span><span class="eng">Each <code>List</code> document holds <code>cardOrder: ObjectId[]</code>; the array index <i>is</i> the vertical position, so there is no per-card position field to renumber. Each <code>Board</code> holds <code>listOrder</code> the same way for columns.</span></p>
+<div class="shot">📸 Add a screenshot here: a board. Add a short recording: dragging a card between lists, then dragging it within one list.</div>
+</section>
+
+<section id="move">
+<h2>Watch one move, step by step</h2>
+<p class="lede">Choose a card and where it goes, then run the move.</p>
+<div class="card">
+<div class="cols" id="cols"></div>
+<div class="row"><select id="sc" aria-label="Card"></select><span>→</span><select id="sl" aria-label="Target list"><option value="0">To do</option><option value="1">Doing</option><option value="2">Done</option></select><select id="sp" aria-label="Position"></select><button class="btn" id="go">Run the move</button></div>
+<div id="say">Pick a card, a list and a position.</div></div>
+<pre><span class="m">// apps/api: moving a card, in two atomic steps (simplified)</span>
+<span class="m">// 1) take the card out of EVERY list on this board, not just the one the browser named</span>
+await ListModel.<span class="k">updateMany</span>({ boardId, cardOrder: cardId }, { $pull: { cardOrder: cardId } });
+<span class="m">// 2) put it into the target list at the requested index</span>
+await ListModel.<span class="k">updateOne</span>(
+  { _id: toListId, boardId },
+  { $push: { cardOrder: { $each: [cardId], $position: index } } }
+);
+await CardModel.<span class="k">updateOne</span>({ _id: cardId }, { listId: toListId });</pre>
+<p><span class="plain"><b>Honest caveat:</b> that is two steps, not one. Each step is all-or-nothing, but the pair isn’t. A crash between them could leave a card in no list. We chose this order so the worst case is “missing” rather than “in two places”. Wrapping both in a database <b>transaction</b> is on our to-do list.</span><span class="eng">Each update is atomic; the pair isn’t. The order is deliberate (pull first) so a partial failure yields an orphaned card instead of a duplicate. A multi-document transaction is the planned hardening.</span></p>
+</section>
+
+<section id="race">
+<h2>The bug: one card, two lists</h2>
+<p class="lede">Drag the same card twice, fast, and see what each design does.</p>
+<p><span class="plain">If the website tells the server “take it out of <i>To do</i> and put it in <i>Doing</i>”, and a second fast drag says “take it out of <i>To do</i> and put it in <i>Done</i>”, the second message is based on out-of-date information: the card has already left <i>To do</i>. A server that does exactly as told removes nothing the second time, and adds the card to <i>Done</i> anyway. Now it’s in two lists.</span><span class="eng">The naive handler trusts the client’s <code>fromListId</code>. The second request carries a stale source, the <code>$pull</code> is a no-op, and the <code>$push</code> runs, leaving the id in two <code>cardOrder</code> arrays.</span></p>
+<div class="card"><div class="row" style="margin-top:0"><div class="seg" id="mode2"><button data-v="naive">Naive server</button><button class="on" data-v="ours">Our server</button></div><button class="btn" id="fire">Fire two quick drags</button></div>
+<div class="cols" id="cols2"></div><div id="say2">Both drags start while “Design” is in To do.</div></div>
+<p><span class="plain"><b>Two fixes, belt and braces.</b> The server now removes the card from <b>every</b> list first, so stale instructions can’t strand it. And in the browser, a card whose save hasn’t finished is <b>dimmed and can’t be dragged again</b>, so the second drag usually can’t even start.</span><span class="eng">Server: pull from all lists on the board, then insert. Client: a <code>pendingMoveCardIds</code> set feeds <code>useSortable({ disabled })</code>, and the card renders at reduced opacity until the request settles.</span></p>
+<pre><span class="m">// apps/web (simplified): lock a card while its move is saving</span>
+const { setNodeRef, attributes, listeners, isDragging } = <span class="k">useSortable</span>({
+  id: card.id,
+  disabled: isMovePending,              <span class="m">// can’t be picked up again yet</span>
+});
+const opacity = isDragging ? 0.4 : isMovePending ? 0.6 : 1;</pre>
+</section>
+
+<section id="gestures">
+<h2>Mouse, touch and keyboard</h2>
+<p class="lede">Three ways to pick up the same card, each with its own trap.</p>
+<details open><summary>Mouse: don’t start a drag on a simple click</summary><p>If a drag began instantly, clicking a card to open it would be impossible. The mouse sensor waits until the pointer has moved <b>5 pixels</b>.</p></details>
+<details><summary>Touch: scrolling and dragging both want your finger</summary><p>On a phone, a swipe should scroll the page. So a drag only starts after you <b>hold for 200 ms</b> without moving more than 8 pixels. That tiny pause is what lets both work.</p></details>
+<details><summary>Keyboard: for people who can’t use a pointer</summary><p>Focus a card, pick it up, and move it with the arrow keys. It’s also the cheapest way to test drag logic without a mouse.</p></details>
+<pre><span class="m">// apps/web: the three sensors</span>
+const sensors = <span class="k">useSensors</span>(
+  <span class="k">useSensor</span>(MouseSensor, { activationConstraint: { distance: 5 } }),
+  <span class="k">useSensor</span>(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+  <span class="k">useSensor</span>(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+);</pre>
+</section>
+
+<section id="echo">
+<h2>The echo problem</h2>
+<p class="lede">The person who acts hears about it twice.</p>
+<p><span class="plain">When you create a card, you get the answer to your own request. A moment later you also receive the live “someone created a card” message that goes to everyone, including you. Without care, your board shows it twice for a split second, and sometimes permanently. The fix is simple and applies everywhere: <b>before adding something, check whether you already have that ID.</b></span><span class="eng">HTTP response and socket broadcast race; either order is possible. Handlers dedupe by id (<code>prev.some(x =&gt; x.id === item.id) ? prev : [...prev, item]</code>), making every live handler idempotent. The same guard fixed duplicate lists and workspaces.</span></p>
+</section>
+
+<section id="next">
+<h2>What we’d do next</h2>
+<div class="card">• Wrap the two-step move in a <b>transaction</b>.<br>• Let people <b>drag whole lists</b> to reorder them (the data model already supports it).<br>• Show <b>who is dragging</b> what, live, so two people don’t fight over one card.</div>
+</section>
+</main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>. Code is simplified; the order of operations and the numbers are real.</div></footer>
+
+<script>
+(function(){
+var b=document.body,r=document.documentElement,$=function(i){return document.getElementById(i)};
+document.querySelectorAll(".mode button").forEach(function(x){x.onclick=function(){b.dataset.mode=x.dataset.m;document.querySelectorAll(".mode button").forEach(function(y){y.classList.toggle("on",y===x)})}});
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+var N=["To do","Doing","Done"],T={c1:"Design",c2:"Write",c3:"Build"};
+function show(el,st,mark){el.innerHTML=st.map(function(l,i){return "<div class=col><b>"+N[i]+"</b>"+l.map(function(id){var k=mark&&mark[id+":"+i]||"";return '<div class="c '+k+'">'+T[id]+"</div>"}).join("")+"<code>cardOrder: ["+l.map(function(x){return '"'+x+'"'}).join(", ")+"]</code></div>"}).join("")}
+var S=[["c1","c2"],["c3"],[]],busy=false;
+function clone(s){return s.map(function(l){return l.slice()})}
+function fillPos(){var li=+$("sl").value,n=S[li].length,cur=$("sp").value;$("sp").innerHTML="";for(var i=0;i<=n;i++){var o=document.createElement("option");o.value=i;o.textContent="position "+(i+1);$("sp").appendChild(o)}if(cur&&cur<=n)$("sp").value=cur}
+function fillCards(){var v=$("sc").value;$("sc").innerHTML=Object.keys(T).map(function(k){return '<option value="'+k+'">'+T[k]+"</option>"}).join("");if(v)$("sc").value=v}
+fillCards();fillPos();show($("cols"),S);$("sl").onchange=fillPos;
+$("go").onclick=function(){if(busy)return;busy=true;$("go").disabled=true;var id=$("sc").value,to=+$("sl").value,pos=+$("sp").value,pulled=clone(S),m={};
+pulled.forEach(function(l,i){var ix=l.indexOf(id);if(ix>-1){m[id+":"+i]="gone"}});
+$("say").textContent="Step 1: pull “"+T[id]+"” out of every list on the board.";show($("cols"),S,m);
+setTimeout(function(){pulled.forEach(function(l){var ix=l.indexOf(id);if(ix>-1)l.splice(ix,1)});show($("cols"),pulled);$("say").textContent="Now no list contains it.";
+setTimeout(function(){pos=Math.min(pos,pulled[to].length);pulled[to].splice(pos,0,id);var k={};k[id+":"+to]="in";S=pulled;show($("cols"),S,k);$("say").textContent="Step 2: push it into “"+N[to]+"” at position "+(pos+1)+". Done: it exists in exactly one list.";fillPos();busy=false;$("go").disabled=false},1100)},1300)};
+var mode="ours";document.querySelectorAll("#mode2 button").forEach(function(x){x.onclick=function(){mode=x.dataset.v;document.querySelectorAll("#mode2 button").forEach(function(y){y.classList.toggle("on",y===x)});start()}});
+function start(){show($("cols2"),[["c1"],[],[]]);$("say2").textContent="Both drags start while “Design” is in To do."}
+$("fire").onclick=function(){var s=[["c1"],[],[]],mk={},a=0;
+function pullAll(id){s.forEach(function(l){var i=l.indexOf(id);if(i>-1)l.splice(i,1)})}
+function pullFrom(li,id){var i=s[li].indexOf(id);if(i>-1)s[li].splice(i,1)}
+if(mode==="naive"){pullFrom(0,"c1");s[1].push("c1");pullFrom(0,"c1");s[2].push("c1")}else{pullAll("c1");s[1].push("c1");pullAll("c1");s[2].push("c1")}
+var n=0;s.forEach(function(l,i){if(l.indexOf("c1")>-1){n++}});
+s.forEach(function(l,i){if(l.indexOf("c1")>-1)mk["c1:"+i]=n>1?"dup":"in"});
+show($("cols2"),s,mk);$("say2").textContent=n>1?"Design is now in "+n+" lists at once. The board is corrupted.":"Design is in exactly one list (Done), the last move. The board is consistent."};
+start();
+})();
+</script>
+</body>
+</html>
