@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The guided tour and Ctrl+K · Boardwright Journal</title>
+<meta name="claude:search" content="A chapter of the Boardwright Journal on the guided tour and command palette: how the spotlight guide highlights real buttons, why a step completes only when the server confirms it, how the checklist, undo and replay work, and how Ctrl+K search tokenizes and ranks results, plus the optional AI assistant that can only answer questions. Interactive demos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#059669;--bad:#dc2626;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button,input{font:inherit}button{cursor:pointer}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px}
+.hero{padding:40px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.mode button{border:0;background:none;color:var(--mute);padding:6px 14px;font-size:13px}.mode .on{background:var(--brand);color:#fff}
+body[data-mode=plain] .eng,body[data-mode=eng] .plain{display:none}
+section{padding:32px 0;border-top:1px solid var(--line)}h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}.lede{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-size:13px;margin-top:8px}.btn.alt{background:var(--soft);color:var(--brand)}
+.stage{display:grid;grid-template-columns:1fr 190px;gap:12px;margin-top:10px}
+.mock{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:230px;padding:12px}
+.mbar{display:flex;justify-content:space-between;align-items:center;font-size:14px}.mb{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:6px 11px;font-size:13px}
+.mcards{display:flex;gap:8px;margin-top:14px}.mc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 14px;font-size:13px;min-width:110px}
+.mmodal{position:absolute;left:14%;right:14%;top:60px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);z-index:1}
+.mmodal input,.q{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px}
+.hole{position:absolute;z-index:3;pointer-events:none;border-radius:10px;box-shadow:0 0 0 999px rgba(15,23,42,.55);outline:2px solid var(--brand);transition:all .25s}
+.tip{position:absolute;z-index:4;width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 10px 26px rgba(0,0,0,.25)}.tip b{display:block}
+.chk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.chk li{list-style:none;display:flex;gap:7px;margin-top:5px;color:var(--mute)}.chk ul{padding:0;margin:6px 0 0}.chk .ok{color:var(--ok);font-weight:600}
+#glog{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);min-height:36px;margin-top:8px;white-space:pre-wrap}
+.res{margin-top:10px}.res h5{margin:10px 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.res div.i{padding:6px 10px;border-radius:8px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.res div.i:first-of-type{background:var(--soft);color:var(--brand)}.res small{color:var(--mute)}
+#tk{font:12px ui-monospace,Menlo,monospace;color:var(--mute);margin-top:6px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;margin:12px 0 0}.k{color:#a5b4fc}.m{color:#7dd3a0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 7px;margin-right:6px;background:#fef3c7;color:#92400e}
+.shot{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin:14px 0}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (max-width:620px){.stage{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="plain">
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><a href="#tour">The tour</a><a href="#try">Try a guide</a><a href="#trust">Server confirms</a><a href="#palette">Ctrl+K</a><a href="#ai">The assistant</a><a href="#bugs">Bugs</a><button class="tg" id="theme">Theme</button></div></nav>
+
+<header class="w hero">
+<span class="pill">Chapter · Guided tour and Ctrl+K</span>
+<h1>Teaching an app to teach its users.</h1>
+<p>A good tutorial points at the real button and steps aside. A good search box understands “how do I invite someone?” as well as “invite”. Both are smaller than they look, and easier to get subtly wrong.</p>
+<div class="mode" role="group" aria-label="Reading level"><button class="on" data-m="plain">Plain English</button><button data-m="eng">Engineer</button></div>
+</header>
+
+<main class="w">
+<section id="tour">
+<h2>The tour: learn by doing</h2>
+<p class="lede">We skipped the slideshow of screenshots. People skip those.</p>
+<p><span class="plain">Every new account gets a <b>welcome workspace</b>, named after them, with a sample board whose cards teach the app by being used (“Drag this card to Done”). A <b>Getting started</b> checklist sits in the sidebar. Click a step and the page dims, a <b>spotlight</b> cuts a hole around the exact button to press, and a small card says what to do. The spotlight never blocks you: you press the real button, on the real page.</span><span class="eng">Seeded workspace + five-step checklist (<code>create_board, add_card, move_card, add_comment, invite_teammate</code>). Targets opt in via <code>data-guide="…"</code> attributes. The overlay is <code>pointer-events: none</code> over a transparent hole created with a huge <code>box-shadow</code>, so nothing is intercepted.</span></p>
+<div class="shot">📸 Add a screenshot here: the checklist and a spotlight on a real button. Add a recording: “Guide me through it”.</div>
+</section>
+
+<section id="try">
+<h2>Try a (tiny) guide</h2>
+<p class="lede">This miniature uses the same idea as the real one.</p>
+<div class="card"><button class="btn" id="gStart">▶ Start the guide</button><button class="btn alt" id="gReset">Reset</button>
+<div class="stage"><div class="mock" id="mock"><div class="mbar"><b>My Workspace</b><button class="mb" id="mNew">New board</button></div><div class="mcards" id="mc"><div class="mc">Welcome board</div></div>
+<div class="mmodal" id="mModal" hidden><label for="mIn" style="font-size:13px">Name your board</label><input id="mIn" placeholder="e.g. Roadmap" autocomplete="off"></div>
+<div class="hole" id="hole" hidden></div><div class="tip" id="tip" hidden></div></div>
+<div class="chk"><b>Getting started</b><ul id="cl"><li id="s1"><span>○</span>Create a board</li><li><span>○</span>Add a card</li><li><span>○</span>Drag a card</li></ul></div></div>
+<div id="glog">Press start. Follow the highlight.</div></div>
+</section>
+
+<section id="trust">
+<h2>A step only completes when the server says so</h2>
+<p class="lede">The most important design decision in the whole tour.</p>
+<p><span class="plain">You might expect the tour to tick “Create a board” the moment you click the button. It doesn’t. The tick appears only after <b>our server confirms a board was really created</b> and tells your browser. In the demo above, watch the log: there’s a pause while the “server” works. That way a step can’t be ticked by clicking around, it works across your other open tabs, and the checklist is always the truth.</span><span class="eng">The client never reports progress. The controllers that perform the action call <code>markOnboardingStep</code> (an atomic, idempotent <code>$addToSet</code> guarded by <code>$ne</code>), then emit <code>onboarding:updated</code> to the user’s room. “Click” beats advance on a DOM click; “action” beats wait for that event.</span></p>
+<pre><span class="m">// apps/api/src/lib/onboarding.ts (simplified): fire-and-forget, never slows the real action</span>
+export function <span class="k">markOnboardingStep</span>(io, userId, step) {
+  (async () =&gt; {
+    const res = await UserModel.updateOne(
+      { _id: userId, "onboarding.active": true, "onboarding.completedSteps": { $ne: step } },
+      { $addToSet: { "onboarding.completedSteps": step } }     <span class="m">// can’t double-count</span>
+    );
+    if (res.modifiedCount === 0) return;
+    io.<span class="k">to</span>(`user:${userId}`).<span class="k">emit</span>("onboarding:updated", await currentState(userId));
+  })().catch((err) =&gt; console.error("[onboarding]", err));     <span class="m">// failures are logged, never thrown</span>
+}</pre>
+<p><span class="plain"><b>Changed your mind?</b> Dismissing the checklist offers an <b>Undo</b> for a few seconds, and a quiet link stays in the sidebar afterwards to bring it back, or to start over once you’ve finished.</span><span class="eng">Dismiss → 8 s undo window → persistent “Show/Replay getting started guide” link; <code>restore</code> keeps progress, <code>restart</code> clears it and recreates the sample board if it was deleted.</span></p>
+</section>
+
+<section id="palette">
+<h2>Ctrl+K: search that understands questions</h2>
+<p class="lede">Type here. Try “how do I invite someone?”, then just “board”.</p>
+<div class="card"><input class="q" id="q" placeholder="Search, run a command, or ask a question…" autocomplete="off"><div id="tk"></div><div class="res" id="res"></div></div>
+<p><span class="plain">Two tricks make it feel smart. First, it <b>throws away filler words</b> (“how”, “do”, “I”, “the”) and trims plurals, so “how do I invite someone?” becomes just “invite someone”. Second, it uses two matching styles: for <b>names and commands</b> every word must match (“create board” shouldn’t show unrelated things), while for <b>help topics</b> one matching word is enough, because people phrase questions freely.</span><span class="eng">Tokenize → lowercase, strip punctuation, drop stopwords, singularise trailing “s”. <code>matchScore</code> weights prefix &gt; word-start &gt; substring; mode <code>"all"</code> requires every token, <code>"any"</code> requires one.</span></p>
+<pre><span class="m">// apps/web/src/lib/commandPalette.ts (the real logic, trimmed)</span>
+const STOPWORDS = new Set(["how","do","i","a","the","to","can","my","what","is","for","and","with"]);
+export function <span class="k">tokenize</span>(q) {
+  return q.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/)
+    .filter((t) =&gt; t &amp;&amp; !STOPWORDS.has(t))
+    .map((t) =&gt; (t.length &gt; 3 &amp;&amp; t.endsWith("s") ? t.slice(0, -1) : t));
+}
+<span class="m">// "all": every token must match (names, commands). "any": one is enough (help topics).</span></pre>
+<div class="shot">🎬 Add a recording here: pressing Ctrl+K, creating a board by typing its name, then asking a question.</div>
+</section>
+
+<section id="ai">
+<h2>The optional assistant: it answers, it never acts</h2>
+<p class="lede">Off by default, and deliberately limited.</p>
+<details open><summary>What it can see</summary><p>Only the question you typed and our written help guide. <b>Never</b> your workspaces, boards or cards.</p></details>
+<details><summary>What it can do</summary><p>Explain how to do something. It cannot create, move or delete anything. The palette’s actions are fixed commands you choose, not decisions an AI makes for you.</p></details>
+<details><summary>Guard rails</summary><p>300-character questions, 8 per minute per person, a 15-second timeout, and provider errors are logged but never shown. Answers are shown as plain text, never as HTML. It’s a “slot”: any provider that turns a question into short text can be plugged in.</p></details>
+</section>
+
+<section id="bugs">
+<h2>Bugs in this feature</h2>
+<details open><summary><span class="tag">UI</span>The spotlight landed on the wrong button</summary><p>The target was inside a scrolling panel. Its raw position said “on screen”, but it was scrolled out of its container’s view, so the highlight sat on whatever was drawn there. <b>Fix:</b> measure the part that’s actually visible (clipped by every scrolling parent, stopping at fixed elements) and scroll it into view first, retrying a few times.</p></details>
+<details><summary><span class="tag">State</span>The “All set” card couldn’t be closed</summary><p>Two timers shared one list, and closing the finished guide cleared both, including the one that ends the celebration. <b>Fix:</b> separate timers, and make dismiss end the celebration too. <b>Lesson:</b> one “clear everything” helper can clear more than you meant.</p></details>
+<details><summary><span class="tag">UX</span>Dismissing was permanent</summary><p>A mis-click lost the checklist forever. <b>Fix:</b> undo window plus a permanent replay link.</p></details>
+</section>
+</main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>. The mini guide and search box above run the same ideas as the real ones, with sample data.</div></footer>
+
+<script>
+(function(){
+var b=document.body,r=document.documentElement,$=function(i){return document.getElementById(i)};
+document.querySelectorAll(".mode button").forEach(function(x){x.onclick=function(){b.dataset.mode=x.dataset.m;document.querySelectorAll(".mode button").forEach(function(y){y.classList.toggle("on",y===x)})}});
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+/* mini guide */
+var mock=$("mock"),hole=$("hole"),tip=$("tip"),beat=-1,lg=$("glog");
+var B=[{t:"mNew",h:"Click “New board”",d:"Boards hold your lists and cards."},{t:"mIn",h:"Give it a name",d:"Type anything, then press Enter."}];
+function place(){if(beat<0)return;var el=$(B[beat].t),m=mock.getBoundingClientRect(),e=el.getBoundingClientRect();if(!e.width)return;
+var p=6,t=e.top-m.top-p,l=e.left-m.left-p;hole.hidden=tip.hidden=false;hole.style.cssText="top:"+t+"px;left:"+l+"px;width:"+(e.width+2*p)+"px;height:"+(e.height+2*p)+"px";
+tip.innerHTML="<b>"+B[beat].h+"</b>"+B[beat].d;tip.style.left=Math.max(6,Math.min(l,m.width-216))+"px";tip.style.top=(t+e.height+2*p+10)+"px"}
+function stop(){beat=-1;hole.hidden=tip.hidden=true}
+$("gStart").onclick=function(){reset();beat=0;lg.textContent="Guide started. The dim never blocks clicks.";place()};
+$("mNew").onclick=function(){$("mModal").hidden=false;if(beat===0){lg.textContent="You clicked the button (a “click” step advances right away).";setTimeout(function(){beat=1;$("mIn").focus();place()},120)}};
+$("mIn").onkeydown=function(e){if(e.key!=="Enter"||!this.value.trim())return;var n=this.value.trim();lg.textContent="you → server:  create board “"+n+"”";
+setTimeout(function(){lg.textContent+="\nserver → you:  saved. Marking the step complete…"},700);
+setTimeout(function(){lg.textContent+="\nserver → you:  onboarding:updated ✓ (only now does it tick)";var s=$("s1");s.className="ok";s.firstChild.textContent="✓";stop();$("mModal").hidden=true;var c=document.createElement("div");c.className="mc";c.textContent=n;$("mc").appendChild(c)},1500)};
+function reset(){stop();$("mModal").hidden=true;$("mIn").value="";var s=$("s1");s.className="";s.firstChild.textContent="○";while($("mc").children.length>1)$("mc").removeChild($("mc").lastChild)}
+$("gReset").onclick=function(){reset();lg.textContent="Reset."};addEventListener("resize",place);
+/* palette */
+var SW={how:1,do:1,does:1,i:1,a:1,an:1,the:1,to:1,can:1,my:1,of:1,what:1,is:1,are:1,in:1,for:1,on:1,and:1,with:1,me:1,we:1,you:1,it:1,where:1,why:1,when:1,should:1};
+function tok(q){return q.toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(function(t){return t&&!SW[t]}).map(function(t){return t.length>3&&t.slice(-1)==="s"?t.slice(0,-1):t})}
+function score(q,title,extra,mode){var ts=tok(q);if(!ts.length)return 1;var t=title.toLowerCase(),h=t+" "+(extra||"").toLowerCase(),s=0,m=0;
+ts.forEach(function(k){if(h.indexOf(k)<0)return;m++;s+=t.indexOf(k)===0?4:t.indexOf(" "+k)>-1?3:t.indexOf(k)>-1?2:1});
+if(mode==="all"&&m<ts.length)return 0;return m?s:0}
+var D=[["Actions","Create a workspace","new add team","all"],["Actions","Create a board in My Workspace","new add board","all"],["Actions","Show the getting started guide","tutorial onboarding help replay tour","all"],["Actions","Log out","sign out","all"],
+["Go to","All workspaces","","all"],["Go to","My Workspace","workspace","all"],["Go to","Welcome to Boardwright","board sample","all"],
+["Help","Invite someone to a workspace","invite add share teammate member email link join","any"],["Help","Give someone access to just one board","guest single limited viewer contributor external","any"],["Help","What do Add, Edit and Delete mean?","permission access role restrict owner","any"],["Help","Move a card between lists","move drag drop reorder list column touch","any"],["Help","Keyboard shortcuts","keyboard shortcut hotkey search command palette ctrl cmd","any"]];
+var q=$("q");function run(){var v=q.value.trim();$("tk").textContent=v?"after removing filler words: ["+tok(v).join(", ")+"]":"";
+var out={},g=["Actions","Go to","Help"];D.forEach(function(d,i){var s=v?score(v,d[1],d[2],d[3]):(i%12<3?1:0);if(s>0){(out[d[0]]=out[d[0]]||[]).push([s,i,d])}});
+var qs=/^(how|what|why|where|when|who|can|does|do|is|are|should)\b/i.test(v)||/\?$/.test(v);if(qs)g=["Help","Actions","Go to"];
+$("res").innerHTML=g.map(function(k){var a=(out[k]||[]).sort(function(x,y){return y[0]-x[0]||x[1]-y[1]}).slice(0,4);return a.length?"<h5>"+k+"</h5>"+a.map(function(x){return "<div class=i><span>"+x[2][1]+"</span><small>"+(k==="Help"?"help topic":"")+"</small></div>"}).join(""):""}).join("")||"<small>No matches. Try different words.</small>"}
+q.oninput=run;q.value="how do I invite someone?";run();
+})();
+</script>
+</body>
+</html>
