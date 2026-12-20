@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where the data lives, and one repo for everything · Boardwright Journal</title>
+<meta name="claude:search" content="A chapter of the Boardwright Journal on the database and the monorepo: how MongoDB documents reference each other by id, why boards, lists and cards are separate documents, the N+1 query problem and batching, manual cascade deletes, indexes, pnpm workspaces and Turborepo, and how a shared-types package makes the website and the server agree at build time. Interactive demos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%97%84%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#059669;--bad:#dc2626;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342;--ok:#34d399;--bad:#f87171;--code:#070b17}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button{font:inherit;cursor:pointer}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px}
+.hero{padding:40px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.mode button{border:0;background:none;color:var(--mute);padding:6px 14px;font-size:13px}.mode .on{background:var(--brand);color:#fff}
+body[data-mode=plain] .eng,body[data-mode=eng] .plain{display:none}
+section{padding:32px 0;border-top:1px solid var(--line)}h2{font-size:25px;margin:0 0 6px;letter-spacing:-.01em}.lede{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px}
+.docs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.doc{background:var(--soft);border:1px solid transparent;border-radius:10px;padding:9px 11px;font:12.5px/1.6 ui-monospace,Menlo,monospace;transition:all .3s}.doc b{font-family:system-ui;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:block}.doc.hit{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 28%,transparent);background:var(--card)}
+.ref{border:0;background:var(--card);color:var(--brand);border-radius:5px;padding:0 5px;font:inherit;text-decoration:underline dotted}.ref:hover{background:var(--brand);color:#fff}
+#hl{font-size:14px;color:var(--mute);margin-top:8px;min-height:22px}
+.qb{height:12px;border-radius:99px;margin-top:5px;transition:width .3s}.qn{background:var(--bad)}.qy{background:var(--ok)}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pn{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;min-height:132px}.pn h5{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.fake{background:var(--soft);border-radius:8px;padding:10px;min-height:38px;font-size:14px}.err{background:#7f1d1d33;color:var(--bad);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-size:13px;margin:8px 8px 0 0}.btn.alt{background:var(--soft);color:var(--brand)}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;margin:12px 0 0}.k{color:#a5b4fc}.m{color:#7dd3a0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 7px;margin-right:6px;background:#fef3c7;color:#92400e}
+.shot{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin:14px 0}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (max-width:620px){.docs,.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="plain">
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><a href="#docs">Documents</a><a href="#joins">No joins</a><a href="#mono">One repo</a><a href="#types">Shared types</a><a href="#lessons">Lessons</a><button class="tg" id="theme">Theme</button></div></nav>
+
+<header class="w hero">
+<span class="pill">Chapter · Data and the monorepo</span>
+<h1>Where everything is remembered, and how two apps stay in step.</h1>
+<p>Two quiet decisions shape the whole project: how data is stored, and how the website and the server agree on what that data looks like.</p>
+<div class="mode" role="group" aria-label="Reading level"><button class="on" data-m="plain">Plain English</button><button data-m="eng">Engineer</button></div>
+</header>
+
+<main class="w">
+<section id="docs">
+<h2>A board is five kinds of paper, pinned together by ID numbers</h2>
+<p class="lede">Click any highlighted ID to see what it points to.</p>
+<p><span class="plain">MongoDB stores <b>documents</b>, which are like index cards with labelled fields. A workspace, a board, a list and a card are each their own card. They aren’t nested inside each other. Instead, each one holds the <b>ID number</b> of its neighbour, like a library catalogue number that tells you which shelf to walk to. Order is also stored as IDs: a list’s <code>cardOrder</code> is the cards’ IDs, in the order they appear.</span><span class="eng">Referenced (not embedded) documents: <code>Board.workspaceId</code>, <code>List.boardId</code>, <code>Card.listId</code>; ordering as <code>Board.listOrder</code> and <code>List.cardOrder</code> arrays of ObjectIds. Small, bounded sets are embedded instead (e.g. <code>Board.guestPermissions</code>, <code>Workspace.memberPermissions</code>).</span></p>
+<div class="card"><div class="docs" id="docs2"></div><div id="hl">Click a dotted ID.</div></div>
+<div class="shot">📸 Add a screenshot here: the same board in MongoDB Atlas’s data viewer, with the IDs visible.</div>
+<pre><span class="m">// apps/api/src/models/Board.ts (trimmed)</span>
+const boardSchema = new Schema({
+  workspaceId: { type: Schema.Types.ObjectId, ref: "Workspace", required: true },
+  title:       { type: String, required: true, trim: true },
+  listOrder:   [{ type: Schema.Types.ObjectId, ref: "List" }],   <span class="m">// column order IS this array</span>
+  guestPermissions: { type: [boardGuestSchema], default: [] },   <span class="m">// small, so embedded</span>
+});</pre>
+</section>
+
+<section id="joins">
+<h2>No joins means you must be careful</h2>
+<p class="lede">The trade-off that comes with this style of database.</p>
+<p><span class="plain">A traditional database can enforce “every card must belong to a real list” and fetch related things in one go. MongoDB doesn’t. That freedom is why boards, lists and cards are quick to build, but the <b>app is now responsible for tidiness</b>. Two places show it. <b>Deleting a board</b> must remove its cards, then its lists, then the board itself, in that order, so a failure halfway leaves harmless leftovers rather than a board pointing at lists that no longer exist. And <b>loading</b> must be batched. Fetching each card’s author one at a time is the classic trap: drag the slider.</span><span class="eng">No FK constraints: cascades are manual and ordered innermost-first (cards → lists → board). Avoid N+1: resolve related users with one <code>find({ _id: { $in: ids } })</code> and map in memory, as the workspace list and comments endpoints do.</span></p>
+<div class="card"><label for="n"><b>Cards on the board:</b> <span id="nv">20</span></label><input type="range" id="n" min="1" max="100" value="20">
+<div style="font-size:13px;margin-top:8px">One lookup per card (the trap): <b id="q1">21</b> queries</div><div class="qb qn" id="b1"></div>
+<div style="font-size:13px;margin-top:8px">One batched lookup (what we do): <b>2</b> queries</div><div class="qb qy" id="b2" style="width:2%"></div></div>
+<pre><span class="m">// one query for every author, not one per comment</span>
+const authorIds = [...new Set(comments.map((c) =&gt; c.authorId.toString()))];
+const authors = await UserModel.<span class="k">find</span>({ _id: { $in: authorIds } });
+
+<span class="m">// an index only where a query needs one: notifications are always “mine, newest first”</span>
+notificationSchema.<span class="k">index</span>({ userId: 1, createdAt: -1 });</pre>
+</section>
+
+<section id="mono">
+<h2>One repository, two apps, one dictionary</h2>
+<p class="lede">The website and the server live side by side.</p>
+<p><span class="plain">A <b>monorepo</b> is a single folder holding several related programs. Ours has the website (<code>apps/web</code>), the server (<code>apps/api</code>) and a small shared package (<code>packages/shared-types</code>). <b>pnpm</b> installs everything once and links the pieces together. <b>Turborepo</b> builds only what changed and in the right order, so the shared package is ready before the apps that use it.</span><span class="eng"><code>pnpm-workspace.yaml</code> declares <code>apps/*</code> and <code>packages/*</code>; apps depend on <code>@boardwright/shared-types</code> via the workspace protocol, compiled with <code>tsc</code>. Turborepo caches tasks and runs dependency builds first. The Dockerfile copies manifests before source so installs stay cached.</span></p>
+<pre>boardwright/
+├─ apps/
+│  ├─ web/            <span class="m"># Next.js website</span>
+│  └─ api/            <span class="m"># Express server + Socket.IO</span>
+├─ packages/
+│  └─ shared-types/   <span class="m"># the shared dictionary</span>
+├─ pnpm-workspace.yaml
+└─ turbo.json</pre>
+</section>
+
+<section id="types">
+<h2>The shared dictionary, in action</h2>
+<p class="lede">Rename a field on the server and see who finds out, and when.</p>
+<p><span class="plain">The shared package holds the definition of a <b>Card</b>, a <b>Board</b>, and the exact names of every live event. Both apps import it. So if someone renames a field, the website <b>stops compiling</b> until it’s fixed. Without a shared dictionary, the website quietly shows blank titles, and a user finds the bug first.</span><span class="eng">Single source of truth for the wire contract (<code>Card</code>, <code>Workspace</code>, <code>SocketEvents</code>, even the help-guide text). Drift becomes a compile-time error in CI instead of a runtime <code>undefined</code> in production.</span></p>
+<div class="card"><div class="two"><div class="pn"><h5>Without shared types</h5><div class="fake" id="a">Fix login bug</div><div id="an" style="margin-top:8px;color:var(--mute)">Server and website each keep their own idea of a card.</div></div>
+<div class="pn"><h5>With shared types</h5><div class="fake" id="b">Fix login bug</div><div id="bn" style="margin-top:8px;color:var(--mute)">Both import one definition of Card.</div></div></div>
+<button class="btn" id="rn">Rename the field on the server: title → name</button><button class="btn alt" id="rs">Reset</button></div>
+<pre><span class="m">// packages/shared-types/index.ts (the contract both sides import)</span>
+export interface Card { id: string; listId: string; title: string; taskId: string; <span class="m">/* … */</span> }
+export const SocketEvents = { CARD_MOVED: "card:moved", BOARD_CREATED: "board:created", <span class="m">/* … */</span> } as const;
+
+<span class="m">// apps/web and apps/api both do:</span>
+import { SocketEvents, type Card } from "@boardwright/shared-types";</pre>
+</section>
+
+<section id="lessons">
+<h2>Lessons and what’s next</h2>
+<details open><summary><span class="tag">Tooling</span>The shared package must build before anything uses it</summary><p>A missing build step for the shared package broke the first deploy. <b>Fix:</b> give it a build script and make the apps depend on it, so order is automatic.</p></details>
+<details><summary><span class="tag">Data</span>A saved copy is not your variable</summary><p>After adding an item to a database list, the saved version is a <i>copy</i>. Editing your original variable changes nothing in the database. This caused the “first permission click does nothing” bug (see the permissions chapter).</p></details>
+<details><summary><span class="tag">Data</span>Old records outlive new code</summary><p>When permissions grew from three switches to six, old records still had three. The reader detects the old shape and maps it, instead of rewriting every record.</p></details>
+<p style="margin-top:14px"><b>Next:</b> database transactions for multi-step changes, clean-up of leftover per-user data when a workspace is deleted, and scheduled backups.</p>
+</section>
+</main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>. Schema and code are trimmed from the real files; the error text in the demo is illustrative.</div></footer>
+
+<script>
+(function(){
+var b=document.body,r=document.documentElement,$=function(i){return document.getElementById(i)};
+document.querySelectorAll(".mode button").forEach(function(x){x.onclick=function(){b.dataset.mode=x.dataset.m;document.querySelectorAll(".mode button").forEach(function(y){y.classList.toggle("on",y===x)})}});
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+function R(id){return '<button class="ref" data-to="'+id+'">"'+id+'"</button>'}
+var D={w1:'<b>Workspace</b>_id: "w1"<br>name: "Priya’s Workspace"<br>ownerId: "u1"<br>memberIds: ["u1","u2"]',
+b1:'<b>Board</b>_id: "b1"<br>workspaceId: '+R("w1")+'<br>title: "Welcome"<br>listOrder: ['+R("l1")+', "l2"]',
+l1:'<b>List</b>_id: "l1"<br>boardId: '+R("b1")+'<br>title: "To do"<br>cardOrder: ['+R("c1")+', "c2"]',
+c1:'<b>Card</b>_id: "c1"<br>listId: '+R("l1")+'<br>title: "Fix login bug"<br>taskId: "WB-1"'};
+$("docs2").innerHTML=["w1","b1","l1","c1"].map(function(k){return '<div class="doc" id="d-'+k+'">'+D[k]+"</div>"}).join("");
+var hn=0,N={w1:"workspace",b1:"board",l1:"list",c1:"card"};
+$("docs2").onclick=function(e){var t=e.target.closest(".ref");if(!t)return;var to=t.dataset.to,el=$("d-"+to);if(!el){$("hl").textContent="“"+to+"” is in a document we didn’t draw here, but it’s found the same way.";return}
+document.querySelectorAll(".doc").forEach(function(d){d.classList.remove("hit")});el.classList.add("hit");hn++;$("hl").textContent="Lookup #"+hn+": the database fetched the "+N[to]+" whose _id is “"+to+"”."};
+function q(){var n=+$("n").value;$("nv").textContent=n;$("q1").textContent=n+1;$("b1").style.width=Math.max(2,(n+1))+"%";}
+$("n").oninput=q;q();
+var done=false;
+$("rn").onclick=function(){$("a").textContent="undefined";$("a").style.opacity=".5";$("an").innerHTML="The server now sends <code>name</code>. The website still reads <code>title</code>, so the card looks <b>blank</b>. It ships. A user reports it.";
+$("b").innerHTML='<div class="err">error TS2339: Property &#39;title&#39; does not exist on type &#39;Card&#39;.<br>apps/web/src/components/TaskCard.tsx (illustrative)</div>';$("bn").innerHTML="The build <b>fails</b>. It can’t be deployed until both sides agree. The bug never reaches a user."};
+$("rs").onclick=function(){$("a").textContent="Fix login bug";$("a").style.opacity="1";$("an").textContent="Server and website each keep their own idea of a card.";$("b").textContent="Fix login bug";$("bn").textContent="Both import one definition of Card."};
+})();
+</script>
+</body>
+</html>
