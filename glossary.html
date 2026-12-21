@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glossary · Boardwright Journal</title>
+<meta name="claude:search" content="A searchable plain-English glossary for the Boardwright Journal: API, WebSocket, JWT, cookie, Docker, CI/CD, MongoDB, race condition, idempotent, atomic, monorepo and more. Each term has a plain definition, how it shows up in Boardwright, and a link to the chapter that explains it in depth.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--soft:#eef2ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#131a2e;--ink:#e6eaf5;--mute:#94a3b8;--line:#243049;--brand:#818cf8;--soft:#1b2342}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:860px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+nav .w{display:flex;gap:6px;align-items:center;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft);color:var(--brand)}
+button,input{font:inherit}.tg{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer}
+.hero{padding:40px 0 10px}.hero h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}.hero p{color:var(--mute);font-size:18px;max-width:640px}
+.pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.q{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin:14px 0 6px}
+.az{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 18px}.az a{font-size:12px;text-decoration:none;color:var(--brand);background:var(--soft);border-radius:6px;padding:2px 8px}
+dl{margin:0}.t{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-top:10px;scroll-margin-top:70px}
+dt{font-weight:700;font-size:17px}dd{margin:4px 0 0}dd.h{color:var(--mute);font-size:14px}dd.h b{color:var(--ink)}dd a{color:var(--brand);font-size:13px;text-decoration:none}dd a:hover{text-decoration:underline}
+.L{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.1em;margin:22px 0 -2px}
+#none{color:var(--mute);display:none;margin-top:16px}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
+.bar{position:fixed;top:0;left:0;height:3px;background:var(--brand);z-index:9;width:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<nav><div class="w"><a href="index.html">← Journal home</a><button class="tg" id="theme">Theme</button></div></nav>
+<header class="w hero"><span class="pill">Glossary</span><h1>Every word, in plain English.</h1><p>Stuck on a term anywhere in the journal? Look it up here. Each entry says what it means and where it shows up in Boardwright.</p>
+<input class="q" id="q" placeholder="Search terms, e.g. cookie, race, cache…" autocomplete="off" aria-label="Search the glossary"><div class="az" id="az"></div></header>
+<main class="w"><dl id="dl"></dl><p id="none">No term matches. Try a shorter word.</p></main>
+<footer><div class="w">Part of the Boardwright Journal. <a href="index.html" style="color:var(--brand)">Back to the home page</a>.</div></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},r=document.documentElement,b=document.body;
+$("theme").onclick=function(){var c=getComputedStyle(b).backgroundColor.match(/\d+/g).map(Number);r.dataset.theme=(c[0]+c[1]+c[2])<300?"light":"dark"};
+var bar=$("bar");addEventListener("scroll",function(){var h=r.scrollHeight-innerHeight;bar.style.width=(h>0?scrollY/h*100:0)+"%"},{passive:true});
+var P={ls:["login-and-security.html","Login and security"],pm:["permissions.html","Permissions"],dp:["deployment.html","Deployment"],dd:["drag-and-drop.html","Drag and drop"],gt:["guided-tour-and-palette.html","Guided tour and Ctrl+K"],dm:["data-and-monorepo.html","Data and the monorepo"],ws:["index.html#ws","WebSockets"],tc:["index.html#tech","Every technology"]};
+var T=[
+["Access token","A short-lived pass that proves who you are, sent with every request.","It lasts at most 15 minutes, then is quietly replaced.","ls"],
+["API","A menu of requests one program lets another program make.","Our Express server. The website asks it to load and change boards.","tc"],
+["Atomic","All-or-nothing: the change fully happens or doesn’t happen at all.","Each step of moving a card is atomic. The pair of steps isn’t yet, so a transaction is planned.","dd"],
+["bcrypt","A deliberately slow way to fingerprint passwords, so guessing millions of them is expensive.","How passwords are stored.","ls"],
+["Board / List / Card","Our three levels of organising work: a board holds lists, a list holds cards.","Plus the workspace above them, which holds boards and people.","tc"],
+["CI/CD","Robots that test (CI) and ship (CD) every change, the same way every time.","GitHub Actions runs our tests and deploys the server.","dp"],
+["Command palette","A search box that also runs commands.","Press Ctrl+K (⌘K on Mac).","gt"],
+["Contributor","A named access level: can add and edit, can’t delete.","The default for new members, and the highest level a guest can have.","pm"],
+["Cookie (httpOnly, SameSite)","A small note your browser keeps and sends back. httpOnly hides it from page scripts. SameSite controls when it’s sent across websites.","Our sign-in passes live in httpOnly cookies, set to SameSite=None; Secure in production.","ls"],
+["CORS","A browser rule about which websites may call which servers.","Our server states which website addresses may talk to it.","dp"],
+["Docker / container / image","A sealed box holding a program and everything it needs, so it runs the same anywhere.","Our server ships as a Docker image to Elastic Beanstalk.","dp"],
+["Docker layer cache","Docker reuses build steps that haven’t changed, like re-baking only the top of a cake.","We copy package lists before code so installs are cached.","dp"],
+["Document (MongoDB)","One stored record, like an index card with named fields.","A workspace, a board, a list and a card are each their own document.","dm"],
+["Endpoint","One address the server answers, like “create a card”.","For example POST /boards/:id/lists.","dm"],
+["Environment variable","A setting kept outside the code, such as an address or a password.","Public ones live on Vercel, secret ones on Elastic Beanstalk and GitHub.","dp"],
+["Event (live)","A named message sent over the live connection.","card:moved, board:created, onboarding:updated.","ws"],
+["Guest (board)","Someone invited to one board only, who sees nothing else.","They never learn the workspace’s owner or its other boards.","pm"],
+["Hash","A fingerprint of some data: the same input gives the same fingerprint, but you can’t rebuild the input.","Reset links are stored only as hashes.","ls"],
+["HTTPS","Encrypted web traffic, shown as the padlock.","CloudFront adds it in front of our server.","dp"],
+["Idempotent","Safe to do twice: the second time changes nothing.","Live handlers check “do I already have this id?”, and onboarding steps can’t double-count.","dd"],
+["Index (database)","Like a book’s index: makes one kind of lookup fast.","Notifications are indexed by person and date.","dm"],
+["JWT","A signed pass: anyone can read it, nobody can forge it.","Our access and refresh tokens.","ls"],
+["Middleware","A checkpoint every request passes through before reaching its handler.","requireAuth checks you’re signed in.","ls"],
+["Mixed content","A secure page trying to load something insecure, which browsers block.","Why CloudFront sits in front of our server.","dp"],
+["Monorepo","One repository holding several related programs.","The website, the server and the shared types.","dm"],
+["N+1 queries","Asking the database once for a list, then once more for every item in it.","We batch lookups instead (one query for all authors).","dm"],
+["ObjectId","MongoDB’s unique id for each document.","How boards, lists and cards point at one another.","dm"],
+["Optimistic update","Showing the result immediately, then confirming with the server.","A dragged card moves at once and is dimmed until saved.","dd"],
+["Presence","Showing who else is here right now.","Which members and guests currently have a board open.","tc"],
+["Race condition","A bug that depends on which of two things happens first.","A card in two lists; a card appearing twice.","dd"],
+["Rate limiting","Slowing down someone who asks too often.","Sign-in, “forgot password” and the assistant are limited.","ls"],
+["Refresh token","A longer-lived slip that can only buy new access tokens.","Used by /auth/refresh; cancelled when you log out.","ls"],
+["Reverse proxy / rewrite","A server that forwards some requests to another server.","/api-proxy forwards to our API so cookies stay first-party.","ls"],
+["Room (Socket.IO)","A group chat for live connections: only members hear its messages.","user, workspace and board rooms.","ws"],
+["Shared types","One definition of our data that both the website and the server import.","Renaming a field breaks the build instead of a user’s screen.","dm"],
+["Socket.IO / WebSocket","A phone call that stays open, so the server can speak up instantly.","How other people’s changes appear without refreshing.","ws"],
+["Spotlight","Dimming a page except one element, to point at it.","The guided tour highlights real buttons.","gt"],
+["Stale","Information that has since changed.","The palette’s cached list is thrown away when something changes live.","gt"],
+["Status codes (401, 403, 404, 429)","Numbers a server replies with: 401 “who are you?”, 403 “not allowed”, 404 “not found”, 429 “slow down”.","Strangers get 404, not 403, so private boards aren’t confirmed to exist.","pm"],
+["Tailwind / TypeScript / Next.js / React","Styling by small labels / JavaScript that declares its data shapes / a framework for pages / a library for screens.","The website’s foundations.","tc"],
+["Transaction","Several changes treated as one all-or-nothing unit.","Planned for moving cards.","dd"],
+["Workspace","A shared space for a team: boards plus people and permissions.","Each new account gets one named after them.","tc"]];
+T.sort(function(a,b){return a[0].localeCompare(b[0])});
+function draw(f){var q=f.toLowerCase().trim(),h="",last="",n=0,az={};
+T.forEach(function(t){if(q&&(t[0]+" "+t[1]+" "+t[2]).toLowerCase().indexOf(q)<0)return;n++;var L=t[0][0].toUpperCase();
+if(L!==last){h+='<div class="L" id="L'+L+'">'+L+"</div>";last=L;az[L]=1}
+h+='<div class="t"><dt>'+t[0]+"</dt><dd>"+t[1]+'</dd><dd class="h"><b>In Boardwright:</b> '+t[2]+'</dd><dd><a href="'+P[t[3]][0]+'">Read more: '+P[t[3]][1]+" →</a></dd></div>"});
+$("dl").innerHTML=h;$("none").style.display=n?"none":"block";
+$("az").innerHTML=Object.keys(az).map(function(L){return '<a href="#L'+L+'">'+L+"</a>"}).join("")}
+$("q").oninput=function(){draw(this.value)};draw("");
+})();
+</script>
+</body>
+</html>
